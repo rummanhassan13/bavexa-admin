@@ -2,7 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { redirect } from "next/navigation";
 import { connection } from "next/server";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { getDb, schema } from "./db";
 import { supabaseAuth, supabaseConfigured } from "./supabase";
 
@@ -28,7 +28,7 @@ export const getMember = cache(async (): Promise<Member | null> => {
   let member = byId;
   if (!member) {
     // First sign-in after an invite: link the auth user to the invited team member.
-    const [byEmail] = await db.select().from(schema.teamMembers).where(eq(schema.teamMembers.email, user.email.toLowerCase()));
+    const [byEmail] = await db.select().from(schema.teamMembers).where(sql`lower(trim(${schema.teamMembers.email})) = ${user.email.toLowerCase()}`);
     if (byEmail && !byEmail.userId) {
       [member] = await db.update(schema.teamMembers).set({ userId: user.id }).where(eq(schema.teamMembers.id, byEmail.id)).returning();
     }
@@ -38,7 +38,15 @@ export const getMember = cache(async (): Promise<Member | null> => {
 
 export async function requireMember(): Promise<Member> {
   const member = await getMember();
-  if (!member) redirect("/login");
+  if (!member) {
+    // Signed in to Supabase but not on the team list (or disabled): say so instead of looping back to the form.
+    if (supabaseConfigured) {
+      const supabase = await supabaseAuth();
+      const { data } = await supabase.auth.getUser();
+      if (data.user) redirect(`/login?error=access&email=${encodeURIComponent(data.user.email ?? "")}`);
+    }
+    redirect("/login");
+  }
   return member;
 }
 

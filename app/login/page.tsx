@@ -46,7 +46,11 @@ export default async function LoginPage({ searchParams }: { searchParams: Promis
           </p>
           {params.error === "credentials" && <p role="alert" className="mb-4 rounded-md bg-danger-pale px-3 py-2 text-[13px] text-danger">That email and password don’t match.</p>}
           {params.error === "link" && <p role="alert" className="mb-4 rounded-md bg-danger-pale px-3 py-2 text-[13px] text-danger">That link has expired. Ask an admin for a new invite, or reset your password.</p>}
-          {params.error === "access" && <p role="alert" className="mb-4 rounded-md bg-danger-pale px-3 py-2 text-[13px] text-danger">This account doesn’t have access to the console.</p>}
+          {params.error === "access" && (
+            <p role="alert" className="mb-4 rounded-md bg-danger-pale px-3 py-2 text-[13px] text-danger">
+              Your password is correct, but {params.email ? <strong>{params.email}</strong> : "this account"} isn’t on the team list. An admin must add this exact email in Settings → Team (or in the <code>team_members</code> table).
+            </p>
+          )}
           {params.sent === "1" && <p role="status" className="mb-4 rounded-md bg-green-pale px-3 py-2 text-[13px] text-green">If that email has an account, a reset link is on its way.</p>}
           <form action={forgot ? resetPassword : signIn} className="space-y-3.5">
             <label className="block">
