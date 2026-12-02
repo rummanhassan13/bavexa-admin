@@ -32,7 +32,11 @@ async function connect(): Promise<Db> {
     const postgres = (await import("postgres")).default;
     const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
     // Supabase transaction pooler (port 6543) does not support prepared statements.
-    const client = postgres(url, { prepare: false, max: 5, ssl: local ? false : "require" });
+    const client = postgres(url, {
+      prepare: false, max: 5, ssl: local ? false : "require",
+      connect_timeout: 10, // fail fast instead of hanging the page
+      idle_timeout: 20,
+    });
     return drizzlePg(client, { schema }) as unknown as Db;
   }
   if (process.env.NODE_ENV === "production") {

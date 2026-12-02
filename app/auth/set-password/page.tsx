@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 import { getMember } from "@/lib/auth";
 import { supabaseAuth } from "@/lib/supabase";
+import { SubmitButton } from "@/components/SubmitButton";
 
 export const metadata = { title: "Set password" };
 
@@ -33,7 +34,7 @@ export default async function SetPasswordPage({ searchParams }: { searchParams: 
             <span className="label">New password</span>
             <input className="input" type="password" name="password" minLength={12} autoComplete="new-password" required />
           </label>
-          <button className="btn btn-primary w-full" type="submit">Save and continue</button>
+          <SubmitButton pending="Saving…">Save and continue</SubmitButton>
         </form>
       </div>
     </main>

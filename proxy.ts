@@ -1,7 +1,7 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
-const PUBLIC_PREFIXES = ["/login", "/auth/", "/api/webhooks/", "/api/public/", "/api/cron/"];
+const PUBLIC_PREFIXES = ["/login", "/auth/", "/api/webhooks/", "/api/public/", "/api/cron/", "/api/health"];
 
 /**
  * Optimistic check only: refreshes the Supabase session cookie and sends visitors
@@ -23,10 +23,13 @@ export async function proxy(request: NextRequest) {
       },
     },
   });
-  const { data } = await supabase.auth.getUser();
-
   const { pathname } = request.nextUrl;
-  if (!data.user && !PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) {
+  // Webhooks and public endpoints never carry a session: skip the auth check entirely.
+  if (PUBLIC_PREFIXES.some((p) => pathname.startsWith(p)) && pathname !== "/login") return response;
+
+  // Refreshes an expiring session and verifies the JWT (locally, with asymmetric keys).
+  const { data } = await supabase.auth.getClaims();
+  if (!data?.claims && !PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
     login.search = "";
