@@ -36,6 +36,7 @@ export async function GET() {
 
   return Response.json({
     region: process.env.VERCEL_REGION ?? "local",
+    version: process.env.VERCEL_GIT_COMMIT_SHA?.slice(0, 7) ?? "local",
     database, databaseHost: host,
     supabaseAuth: supabaseConfigured,
     serviceRoleKey: Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY),
