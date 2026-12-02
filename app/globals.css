@@ -1,0 +1,95 @@
+@import "tailwindcss";
+
+/* BAVEXA official palette (from bavexa.tech app/globals.css) */
+@theme {
+  --color-ink: #0d1117;
+  --color-ink-soft: #151b23;
+  --color-paper: #f6f4ef;
+  --color-canvas: #fffdfa;
+  --color-muted: #626b78;
+  --color-line: #dfe2e7;
+  --color-line-soft: #eceae4;
+  --color-blue: #1769ff;
+  --color-blue-dark: #0b4ed5;
+  --color-blue-pale: #eaf1ff;
+  --color-green: #17a36b;
+  --color-green-pale: #e5f7ef;
+  --color-danger: #b9382f;
+  --color-danger-pale: #fbecea;
+
+  --font-sans: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  background: var(--color-canvas);
+  color: var(--color-ink);
+  font-size: 14px;
+  line-height: 1.5;
+  font-feature-settings: "ss01", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection { background: var(--color-blue); color: white; }
+:focus-visible { outline: 2px solid var(--color-blue); outline-offset: 2px; }
+
+.num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+
+/* Component classes live in the components layer so Tailwind utilities can override them. */
+@layer components {
+/* ───── form controls ───── */
+.input, .select, .textarea {
+  width: 100%;
+  border: 1px solid var(--color-line);
+  background: white;
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-size: 14px;
+  color: var(--color-ink);
+  transition: border-color .12s;
+}
+.input:hover, .select:hover, .textarea:hover { border-color: #c9ced6; }
+.input:focus, .select:focus, .textarea:focus { outline: none; border-color: var(--color-blue); box-shadow: 0 0 0 3px var(--color-blue-pale); }
+.textarea { min-height: 80px; resize: vertical; }
+.select { appearance: none; padding-right: 28px;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%23626b78' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat; background-position: right 10px center; }
+.label { display: block; font-size: 12.5px; font-weight: 500; color: var(--color-muted); margin-bottom: 4px; }
+
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: 32px; padding: 0 12px; border-radius: 6px;
+  font-size: 13.5px; font-weight: 500; white-space: nowrap; cursor: pointer;
+  border: 1px solid var(--color-line); background: white; color: var(--color-ink);
+  transition: background .12s, border-color .12s;
+}
+.btn:hover { background: var(--color-paper); }
+.btn-primary { background: var(--color-ink); border-color: var(--color-ink); color: white; }
+.btn-primary:hover { background: var(--color-ink-soft); }
+.btn-ghost { border-color: transparent; background: transparent; color: var(--color-muted); }
+.btn-ghost:hover { background: var(--color-paper); color: var(--color-ink); }
+.btn-sm { height: 26px; padding: 0 8px; font-size: 12.5px; }
+.btn:disabled { opacity: .5; cursor: default; }
+
+.link { color: var(--color-blue-dark); }
+.link:hover { text-decoration: underline; text-underline-offset: 2px; }
+
+/* ───── tables ───── */
+.table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+.table th {
+  text-align: left; font-weight: 500; font-size: 12px; color: var(--color-muted);
+  padding: 8px 12px; border-bottom: 1px solid var(--color-line); white-space: nowrap;
+}
+.table td { padding: 10px 12px; border-bottom: 1px solid var(--color-line-soft); vertical-align: top; }
+.table tbody tr:hover td { background: #fbfaf7; }
+.table tr.row-link { cursor: pointer; }
+.table th:first-child, .table td:first-child { padding-left: 0; }
+.table th:last-child, .table td:last-child { padding-right: 0; }
+}
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: white; }
+}
