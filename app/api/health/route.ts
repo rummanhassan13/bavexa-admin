@@ -30,7 +30,8 @@ export async function GET() {
     ]);
     database = `ok in ${Date.now() - started}ms`;
   } catch (error) {
-    database = `error: ${error instanceof Error ? error.message.replace(/postgres(ql)?:\/\/\S+/g, "[url]") : "unknown"}`;
+    const root = error instanceof Error && error.cause instanceof Error ? error.cause : error;
+    database = `error: ${root instanceof Error ? root.message.replace(/postgres(ql)?:\/\/\S+/g, "[url]").slice(0, 300) : "unknown"}`;
   }
 
   return Response.json({
