@@ -9,16 +9,34 @@ export type Db = PgDatabase<PgQueryResultHKT, typeof schema>;
 
 const globalForDb = globalThis as unknown as { __opsDb?: Promise<Db> };
 
+/**
+ * DATABASE_URL, or POSTGRES_URL as set by the Supabase ↔ Vercel integration.
+ * Drops Supabase-specific query parameters (e.g. `supa`, `pgbouncer`) that postgres.js
+ * would otherwise send to the server as unknown settings.
+ */
+export function databaseUrl(): string | undefined {
+  const raw = process.env.DATABASE_URL || process.env.POSTGRES_URL;
+  if (!raw) return undefined;
+  try {
+    const url = new URL(raw);
+    for (const key of [...url.searchParams.keys()]) if (key !== "sslmode") url.searchParams.delete(key);
+    return url.toString();
+  } catch {
+    return raw;
+  }
+}
+
 async function connect(): Promise<Db> {
-  const url = process.env.DATABASE_URL;
+  const url = databaseUrl();
   if (url) {
     const postgres = (await import("postgres")).default;
+    const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
     // Supabase transaction pooler (port 6543) does not support prepared statements.
-    const client = postgres(url, { prepare: false, max: 5 });
+    const client = postgres(url, { prepare: false, max: 5, ssl: local ? false : "require" });
     return drizzlePg(client, { schema }) as unknown as Db;
   }
   if (process.env.NODE_ENV === "production") {
-    throw new Error("DATABASE_URL is not set.");
+    throw new Error("No database configured: set DATABASE_URL (or POSTGRES_URL from the Supabase integration).");
   }
   // Local development without Supabase: an embedded Postgres (PGlite) stored in .pglite/.
   const { PGlite } = await import("@electric-sql/pglite");

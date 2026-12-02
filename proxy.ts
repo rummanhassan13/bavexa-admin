@@ -8,8 +8,8 @@ const PUBLIC_PREFIXES = ["/login", "/auth/", "/api/webhooks/", "/api/public/", "
  * without one to /login. Real authorization happens in lib/auth.ts on every page and action.
  */
 export async function proxy(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL || process.env.SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
   if (!url || !key) return NextResponse.next(); // local dev mode (see lib/auth.ts)
 
   let response = NextResponse.next({ request });
