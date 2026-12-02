@@ -26,11 +26,10 @@ Checks: `npm run lint`, `npm run typecheck`, `npm test`, `npm run build`.
 ## Set up Supabase (once)
 
 1. Create a Supabase project (US region).
-2. **Database:** copy the connection strings. Use the *session* string (port 5432) for migrations, the *transaction pooler* string (port 6543) for Vercel.
-   ```bash
-   DATABASE_URL="<session string>" npm run db:migrate
-   DATABASE_URL="<session string>" BOOTSTRAP_ADMIN_EMAIL="you@bavexa.tech" npm run db:seed
-   ```
+2. **Database:** open **SQL Editor**, paste all of [`supabase/setup.sql`](supabase/setup.sql) and run it. It creates the tables, turns on RLS, records the migrations and seeds plans, add-ons and email templates. Then run the commented `INSERT INTO team_members …` line at the bottom with your name and email.
+   (Alternative from a terminal, with the *session* connection string: `npm run db:migrate` then `npm run db:seed`.)
+   For Vercel's `DATABASE_URL`, use the *transaction pooler* string (port 6543).
+   After adding a migration later, regenerate the file with `npx tsx scripts/setup-sql.ts`, but apply it with `npm run db:migrate`.
 3. **Auth → Providers:** keep Email on. **Auth → Sign In / Up:** turn **off** "Allow new users to sign up" (accounts are invite-only).
 4. **Auth → URL configuration:** Site URL = `https://ops.bavexa.tech`; add it to Redirect URLs.
 5. **Auth → Email templates:** change the links so they land on the console:
