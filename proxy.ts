@@ -28,8 +28,17 @@ export async function proxy(request: NextRequest) {
   if (PUBLIC_PREFIXES.some((p) => pathname.startsWith(p)) && pathname !== "/login") return response;
 
   // Refreshes an expiring session and verifies the JWT (locally, with asymmetric keys).
-  const { data } = await supabase.auth.getClaims();
-  if (!data?.claims && !PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) {
+  // If Supabase is slow to answer (e.g. a token refresh), don't hold the page hostage:
+  // let the request through and let the page's own check (lib/auth.ts) decide.
+  const result = await Promise.race([
+    supabase.auth.getClaims().then(({ data }) => ({ claims: data?.claims ?? null })),
+    new Promise<"timeout">((resolve) => setTimeout(() => resolve("timeout"), 5_000)),
+  ]).catch(() => ({ claims: null }));
+  if (result === "timeout") {
+    console.warn("[proxy] session check timed out for", pathname);
+    return response;
+  }
+  if (!result.claims &&!PUBLIC_PREFIXES.some((p) => pathname.startsWith(p))) {
     const login = request.nextUrl.clone();
     login.pathname = "/login";
     login.search = "";

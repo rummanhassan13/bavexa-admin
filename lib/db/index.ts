@@ -1,6 +1,5 @@
 import "server-only";
 import path from "node:path";
-import { drizzle as drizzlePg } from "drizzle-orm/postgres-js";
 import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
 import * as schema from "./schema";
 import { seed } from "./seed";
@@ -19,7 +18,8 @@ export function databaseUrl(): string | undefined {
   if (!raw) return undefined;
   try {
     const url = new URL(raw);
-    for (const key of [...url.searchParams.keys()]) if (key !== "sslmode") url.searchParams.delete(key);
+    // SSL is configured in code; a `sslmode` here would override it with stricter checks.
+    for (const key of [...url.searchParams.keys()]) url.searchParams.delete(key);
     return url.toString();
   } catch {
     return raw;
@@ -29,15 +29,26 @@ export function databaseUrl(): string | undefined {
 async function connect(): Promise<Db> {
   const url = databaseUrl();
   if (url) {
-    const postgres = (await import("postgres")).default;
+    const { Pool } = (await import("pg")).default;
+    const { drizzle: drizzlePg } = await import("drizzle-orm/node-postgres");
     const local = /@(localhost|127\.0\.0\.1)[:/]/.test(url);
-    // Supabase transaction pooler (port 6543) does not support prepared statements.
-    const client = postgres(url, {
-      prepare: false, max: 5, ssl: local ? false : "require",
-      connect_timeout: 10, // fail fast instead of hanging the page
-      idle_timeout: 20,
+    const pool = new Pool({
+      connectionString: url,
+      ssl: local ? false : { rejectUnauthorized: false },
+      max: 5,
+      connectionTimeoutMillis: 8_000, // give up on a connection that won't open
+      query_timeout: 15_000,          // never let a page wait forever on a dead socket
+      idleTimeoutMillis: 10_000,
+      keepAlive: true,
     });
-    return drizzlePg(client, { schema }) as unknown as Db;
+    pool.on("error", (error) => console.error("[db] idle client error", error.message));
+    // Vercel Fluid compute freezes functions between requests; this closes idle
+    // connections before that happens so a thawed function never reuses a dead one.
+    if (process.env.VERCEL) {
+      const { attachDatabasePool } = await import("@vercel/functions");
+      attachDatabasePool(pool);
+    }
+    return drizzlePg(pool, { schema }) as unknown as Db;
   }
   if (process.env.NODE_ENV === "production") {
     throw new Error("No database configured: set DATABASE_URL (or POSTGRES_URL from the Supabase integration).");
